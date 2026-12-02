@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.50.2] - 2026-12-02
+
+### Added
+
+- Set `fallback-remotes` on an owned remote to try up to four other remotes in order when a provider reports a capacity failure and the failed attempt has no remaining allocation. This works with remote `run`, `run --shards`, `docker`, `buildkit`, and `bazel-reapi`. Authentication and configuration errors, cancellation, and unconfirmed cleanup stop the attempt.
+
+### Changed
+
+- Managed ccache setup selects ccache 4.14.4. Bookworm base images include mise 2026.12.0.
+
+### Fixed
+
+- Remote allocation errors report available provider error codes for capacity, quota, and SKU failures.
+- Cancelling a remote command or build starts provider cleanup for an owned worker without waiting for graceful SSH teardown. Borrowed SSH hosts still use graceful teardown.
+
 ## [1.50.1] - 2026-12-01
 
 ### Added
@@ -1353,7 +1368,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.50.1...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.50.2...HEAD
+[1.50.2]: https://github.com/boringcache/cli/compare/v1.50.1...v1.50.2
 [1.50.1]: https://github.com/boringcache/cli/compare/v1.50.0...v1.50.1
 [1.50.0]: https://github.com/boringcache/cli/compare/v1.48.2...v1.50.0
 [1.48.2]: https://github.com/boringcache/cli/compare/v1.48.1...v1.48.2

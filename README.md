@@ -17,7 +17,7 @@ agent's environment so each machine can use work already completed elsewhere.
 |---|---|
 | [Cache](https://boringcache.com/build-cache) | Shares directory caches and native build results across CI and local development. Supported tools include Docker, Cargo, Bazel, Gradle, Nx, and Turborepo. |
 | [Artifacts](https://boringcache.com/docs/artifacts) | Keeps binaries, test reports, and release packages with retention you choose. Download an exact output by its immutable Artifact ID for testing or deployment. |
-| [Registry](https://boringcache.com/registry) | Stores private container images alongside your cache and build outputs. Push and pull with Docker or an OCI client, and pin deployments to an image digest. |
+| [Registry](https://boringcache.com/registry) | Stores private container images alongside your cache and build outputs. Push images with the BoringCache CLI, pull with Docker or any OCI client, and pin deployments to an image digest. |
 
 Matching cache content is stored once within a workspace, so related builds can
 reuse existing data without uploading another full copy. Native integrations
