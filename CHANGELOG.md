@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [1.50.1] - 2026-12-01
+
+### Added
+
+- Daytona native `run --remote` and `doctor --remote --connect` use HTTPS when the remote has no `known-hosts-file`. Setting that file selects SSH. Docker and BuildKit continue to use the regional SSH gateway.
+- Use `run --publish-logs` or set `publish_logs = true` in a run profile to save command output as an Artifact. Viewing logs in Runs requires compatible server support.
+- Use a GitHub workflow remote to run an approved profile on a GitHub-hosted runner. A BuildKit profile can run multiple shards in the same job.
+
+- Set a shared worker binary and timeout in `[worker-defaults]` in `.boringcache.toml`. Individual remotes can override them.
+
+- Use `run --shard I/N` to run one numbered shard, or `run --shards N` to run every shard. The command receives `BORINGCACHE_SHARD_NUMBER` and `BORINGCACHE_SHARD_COUNT`. Native fan-out uses remote workers. Local BuildKit fan-out uses one Docker-managed builder. Each fan-out writes a summary and per-shard logs.
+
+- Use `run --remote NAME --checkout HTTPS_URL` to fetch a clean public Git commit on the worker. The caller sends only its sanitized configuration.
+- Use `runs compare --receipt PATH --baseline-receipt PATH` to compare executor timings and archive restore outcomes from two run receipts locally.
+
+- Azure workers for `run`, `docker` and `buildkit` use the caller's Azure CLI login. The default worker is a `Standard_F8ads_v7` VM with local NVMe working storage.
+
+### Changed
+
+- Remote command previews list the selected archive entries, base tags and scope before the worker resolves the final tags. Prepared BuildKit previews report that worker readiness has not been checked.
+- Adapter help shows options for the selected adapter. Use `run --buildkit --local` to run on this machine’s Docker-managed builder. Cache tags use that builder’s Linux platform.
+- Fan-out progress shows the longest-running shard's elapsed time, current runner stage and log directory. The summary shows how to retry a failed shard.
+
+### Fixed
+
+- Update curve25519-dalek to 5.1.0 for [RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html).
+- Remote worker self-installation now sends a `BoringCache-CLI/<version>` User-Agent when fetching release checksums and falls back from a missing canary release tag to the matching stable release tag (`v<version>`), matching the BuildKit cache-mount worker downloader.
+- Turborepo clients such as 1.13.4 can upload remote cache artifacts without declaring their length. The proxy validates declared lengths and includes rejected upload headers in cache write error counts.
+
 ## [1.50.0] - 2026-11-28
 
 ### Added
@@ -1323,7 +1353,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.50.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.50.1...HEAD
+[1.50.1]: https://github.com/boringcache/cli/compare/v1.50.0...v1.50.1
 [1.50.0]: https://github.com/boringcache/cli/compare/v1.48.2...v1.50.0
 [1.48.2]: https://github.com/boringcache/cli/compare/v1.48.1...v1.48.2
 [1.48.1]: https://github.com/boringcache/cli/compare/v1.48.0...v1.48.1
