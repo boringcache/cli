@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.52.1] - 2026-12-07
+
+### Fixed
+
+- Native `run --checkout` keeps the shallow Git checkout on the worker so commands
+  such as `git ls-files` can read the index.
+
 ## [1.52.0] - 2026-12-07
 
 ### Added
@@ -1498,7 +1505,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.52.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.52.1...HEAD
+[1.52.1]: https://github.com/boringcache/cli/compare/v1.52.0...v1.52.1
 [1.52.0]: https://github.com/boringcache/cli/compare/v1.51.0...v1.52.0
 [1.51.0]: https://github.com/boringcache/cli/compare/v1.50.2...v1.51.0
 [1.50.2]: https://github.com/boringcache/cli/compare/v1.50.1...v1.50.2
