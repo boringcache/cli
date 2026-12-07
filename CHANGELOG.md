@@ -7,11 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [1.52.0] - 2026-12-07
+
+### Added
+
+- Run native commands on disposable macOS and Windows SSH workers with
+  `boringcache run --remote`.
+- Add AWS and Azure workspace compute connections for remote runs. Use `remote add --connection` and `doctor --remote NAME --connect` to check cloud access.
+- Pass `boringcache run --check NAME` to name a native or BuildKit command's result in Runs and its receipt. The check records the selected source digest when available and a commit SHA when the native caller observed a clean local checkout. Add `--receipt` to keep the local JSON or `--publish-results` to retain the receipt and logs as an Artifact. BuildKit records the digest of its frozen source and the verified command exit.
+- `boringcache run` returns `--output` files from BuildKit commands, on this machine's builder and on remote workers, including when the command fails. The run receipt records whether each output returned.
+- BuildKit commands accept `--shards N`, a profile `shards` setting and `--shard I/N` with `--remote`. Each shard runs on its own machine and follows the remote's `max-workers` and `queue-shards` settings, as native shards do. Every BuildKit shard, on this machine or on a remote, writes its own `receipt.json`, logs and declared outputs to the results directory.
+- BuildKit commands accept `--fail-on-cache-miss`, which looks up each mounted cache entry before the command starts and exits 1 without running it when an entry has no ready saved copy or cache-mount offload is unavailable, and `--publish-logs` without `--publish-results` for one command or one shard. Options BuildKit commands still refuse now print the reason for each one.
+- BuildKit commands compute an operation key and record it in Runs, as native commands do. The key adds the image digest BuildKit resolved and the worker platform to the command, working directory, source digest and `--key-env` values. The image name is not an input: `--image` with a tag or with the digest it resolves to gives the same key, and a moved tag gives a new one. `.boringcache.toml` is part of the source, so editing a profile's `image` changes the key. BuildKit commands accept `--explain`, which prints the key after the command, and `--key-env`. Each shard of a sharded run gets its own key in its `receipt.json`. `boringcache runs compare` compares two BuildKit receipts with the same key.
+
+### Changed
+
+- The Bookworm base images include mise 2026.12.5.
+
+### Fixed
+
+- Relative times say `1 minute ago`, `1 hour ago` and `1 day ago` instead of `1 minutes ago`, `1 hours ago` and `1 days ago` in `registry tags`, `registry list`, `status`, `tags`, `ls`, `inspect` and the other listings.
+
+### Security
+
+- Update `serde_json` to 1.0.157 to address two JSON parsing advisories.
+
 ## [1.51.0] - 2026-12-06
 
 ### Added
 
-- `boringcache turbo`, `nx`, `moon`, `sbt`, `go`, `gradle`, `maven`, `cargo`, `ccache`, `sccache`, `buck2`, `pants` and `nix` accept `--remote NAME`. The command runs as `boringcache run --remote NAME -- boringcache <adapter> …`: the whole adapter command runs on the worker and restores and saves its cache there. The worker command carries the read-only, publish or stage role the caller resolved. A `run --remote` command that is itself one of these adapters now also receives cache credentials, as a run with a cache entry does; other adapters are refused there with the same reasons. Only `bazel` (use `bazel-reapi --remote`) and `xcode` (needs macOS) refuse `--remote`, with the reason. The `nix` adapter checks for `nix` before the command starts, so Nix must already be on the SSH host, in the worker image or installed by an AWS `bootstrap` script, with `nix` in a directory on the worker's `PATH` such as `/usr/local/bin`. The `buck2` adapter inserts its flags after the command's program, so the command starts with `buck2`.
+- `boringcache turbo`, `nx`, `moon`, `sbt`, `go`, `gradle`, `maven`, `cargo`, `ccache`, `sccache`, `buck2`, `pants` and `nix` accept `--remote NAME`. The command runs as `boringcache run --remote NAME -- boringcache <adapter> …`: the whole adapter command runs on the worker and restores and saves its cache there. The worker command carries the read-only, publish or stage role the caller resolved. A `run --remote` command that is itself one of these adapters now also receives cache credentials, as a run with a cache entry does; other adapters are refused there with the same reasons. Only `bazel` (use `bazel-reapi --remote`) and `xcode` (needs macOS) refuse `--remote`, with the reason. The `nix` adapter checks for `nix` before the command starts, so Nix must already be on the SSH host, in the worker image or in the AMI an AWS remote sets with `image`, with `nix` in a directory on the worker's `PATH` such as `/usr/local/bin`. The `buck2` adapter inserts its flags after the command's program, so the command starts with `buck2`.
 - `doctor --json` recommends the embedded setup skill for CI findings. `runs explain --json` recommends the embedded debug skill when the run has evidence of recurring cache misses. Both use `agent_next` to report the skill, reason, and evidence identifiers.
 - `boringcache remote add PROVIDER [NAME]` checks caller credentials and adds a remote to `.boringcache.toml`. Use `--dry-run` to inspect the proposed config and `--json` for structured output. After adding, it lists a missing workspace or BoringCache credential, then prints a `--dry-run` preview of the first run and the live command.
 - `boringcache workspace usage -w NAMESPACE/WORKSPACE` shows bytes stored by each enabled product and when BoringCache measured them. It requires an admin token and supports `--json`.
@@ -1472,7 +1498,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.51.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.52.0...HEAD
+[1.52.0]: https://github.com/boringcache/cli/compare/v1.51.0...v1.52.0
 [1.51.0]: https://github.com/boringcache/cli/compare/v1.50.2...v1.51.0
 [1.50.2]: https://github.com/boringcache/cli/compare/v1.50.1...v1.50.2
 [1.50.1]: https://github.com/boringcache/cli/compare/v1.50.0...v1.50.1
