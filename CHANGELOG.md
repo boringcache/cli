@@ -8,6 +8,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.53.0] - 2026-12-10
+
+### Added
+
+- Start AWS on-demand workers during preparation with `remote reserve`. Claim them
+  with `--reservation` for native commands, BuildKit commands, shards and remote
+  adapters. Each eligible AWS remote needs a fixed `boringcache:lane` tag and
+  independent cleanup. Use `remote release` to release an unused reservation
+  or retry unconfirmed cleanup.
+- Native Linux remotes can prepare the Docker socket before source transfer
+  with `worker.docker = true`. Set `worker.compose = true` to check for the
+  Compose plugin too.
+- BuildKit commands accept `--checkout` to fetch the caller's pinned public
+  HTTPS commit and preserve its shallow Git index inside the build.
+
+### Changed
+
+- Local native runs report a named check when the workspace becomes known.
+  Remote native runs include the check name when registering the session.
+- AWS workers can prove their TLS key through AWS STS. EC2 console output
+  remains a fallback. Capacity retries reuse the worker release and matching
+  image lookup. Once the run connects, the worker powers off if it loses its
+  caller for a minute.
+- `boringcache tags` includes live tool-cache tags, their stored bytes and
+  timestamps. Hit counts are unavailable for these tags.
+- Single BuildKit command receipts include cache entries with transfer sizes
+  and durations. Use matching caller and worker versions for remote receipts.
+- Archive save evidence distinguishes completed, superseded, skipped,
+  quota-rejected, pending and failed entries.
+- Eager Bazel, Bazel REAPI, Moon, Pants, Buck2 and sbt runs prefetch blobs in
+  eligible tags up to 2 GiB when recent reads are unavailable.
+- GitHub merge queue checks follow the configured local fallback policy.
+  The setup skill also checks Dockerfiles for reusable build outputs.
+
+### Fixed
+
+- `remote add --set` accepts remote settings and dotted worker keys.
+  `doctor --remote` checks the release needed to boot an AWS or Azure worker
+  before allocation. With a workspace compute connection, `--connect` also
+  reports whether cloud sign-in and read access succeeded.
+- Failed EC2 console reads allow a pending STS proof to finish. Denied AWS
+  launches report the requested instance, market, image, subnet and disk
+  settings. AWS and Azure capacity fallback uses the provider's error code.
+- Native BuildKit workers install and verify the pinned QEMU helpers for
+  cross-platform build steps. Managed BuildKit checks the Docker object name
+  when an inspect or removal fails.
+- BuildKit keeps unchanged Cargo crates fresh when the command starts outside
+  its workspace. Cargo pruning handles reported outputs removed by the build.
+- `run --image --fail-on-cache-miss` uses the configured Machine connection
+  when checking required entries. Workflow validation reports invalid trust
+  settings.
+
 ## [1.52.1] - 2026-12-07
 
 ### Fixed
@@ -1505,7 +1557,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.52.1...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.53.0...HEAD
+[1.53.0]: https://github.com/boringcache/cli/compare/v1.52.1...v1.53.0
 [1.52.1]: https://github.com/boringcache/cli/compare/v1.52.0...v1.52.1
 [1.52.0]: https://github.com/boringcache/cli/compare/v1.51.0...v1.52.0
 [1.51.0]: https://github.com/boringcache/cli/compare/v1.50.2...v1.51.0
