@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Run Linux commands and shards in Cloudflare Containers with a named remote.
+  Deploy a Worker in your account and choose a container image and instance
+  type. The connection uses port 443.
 - Run native macOS commands on disposable NoMac sessions with
   `boringcache run --remote`. The CLI checks that the session ends after the run.
 - Use Ubicloud Linux workers for remote commands, shards, Docker and BuildKit.
