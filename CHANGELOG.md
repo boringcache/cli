@@ -8,6 +8,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.53.1] - 2026-12-14
+
+### Added
+
+- Run native macOS commands on disposable NoMac sessions with
+  `boringcache run --remote`. The CLI checks that the session ends after the run.
+- Use Ubicloud Linux workers for remote commands, shards, Docker and BuildKit.
+  The caller needs a route to the worker on TCP port 443. If the caller stops
+  unexpectedly, check Ubicloud and delete any remaining VM.
+
+### Changed
+
+- The CI workload broker reuses Cache and Artifacts capabilities for the same
+  session and grant while more than a minute remains. It requests a fresh
+  capability after session renewal or an identity error, and for each Registry request.
+- `remote add ssh` connects to identify Linux and macOS hosts. To configure
+  a host offline or use Windows, set `worker.platform` explicitly.
+- Compute connections keep the same name and workspace arguments. The CLI
+  help now calls them compute connections.
+
+### Fixed
+
+- The managed BuildKit image v0.35.2-bc.1 fixes a race when parallel build
+  steps read dependency results. The daemon and buildctl include the
+  [BuildKit 0.35.2 security updates](https://github.com/moby/buildkit/releases/tag/v0.35.2).
+  The image uses Go 1.27.5 and x/net v0.64.0.
+- A remote run on a macOS SSH host now installs the worker CLI. CLI 1.52.0
+  through 1.53.0 stopped at `remote prepare worker` with
+  `chmod: --: No such file or directory` unless `worker.command` or
+  `worker.binary` was set.
+- Azure remotes check boot readiness before sending the workload. A Run
+  Command response without a key leaves direct verification available, and a
+  confirmed guest startup failure is reported promptly.
+
 ## [1.53.0] - 2026-12-10
 
 ### Added
@@ -1557,7 +1591,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.53.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.53.1...HEAD
+[1.53.1]: https://github.com/boringcache/cli/compare/v1.53.0...v1.53.1
 [1.53.0]: https://github.com/boringcache/cli/compare/v1.52.1...v1.53.0
 [1.52.1]: https://github.com/boringcache/cli/compare/v1.52.0...v1.52.1
 [1.52.0]: https://github.com/boringcache/cli/compare/v1.51.0...v1.52.0
