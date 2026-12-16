@@ -7,6 +7,103 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.54.0] - 2026-12-15
+
+### Added
+
+- `onboard` adds `[adapters.go]` with the Go module cache when the repository
+  has a root `go.mod`.
+- `skills contract --json` lists how CI signs in (`ci_authentication`) and the
+  Docker tool caches the CLI supports (`docker.tool_caches`).
+- `boringcache ci start` checks hosted workspace access and prepares tool
+  commands. `boringcache ci stop` saves selected job archives. Providers can
+  disable Actions cache storage with `boringcache gha --no-op` while keeping
+  artifact transfers.
+- Standalone `ci start --storage` requires a signed license through
+  `BORINGCACHE_LICENSE` or `--license-file`. It uses the same adapters and archive
+  settings with a disk directory or an S3 bucket. A license in its grace
+  period allows reads and writes. After grace, builds continue without caching.
+- Automatic Cargo caching respects explicit incremental builds. Existing
+  compiler wrappers and explicit Docker cache settings take precedence.
+- `run` prints `Run: <link>` to the run's page on the BoringCache website when it
+  finishes, for local and remote runs. `runs list` and `runs show` print the same
+  link as `Page:`. A server that does not return the link prints nothing.
+- A remote invocation reports `machine_ms`: the time its allocated machines ran,
+  from the start of each attempt until release, as the shard summary already
+  counts it. Borrowed SSH machines report none.
+
+### Changed
+
+- Luxor jobs retry a pending SSH gateway or certificate request when
+  the session is still starting. Ready sessions connect immediately.
+  A timeout on one session lets other shards continue after cleanup.
+- With workload identity, Linux `run --remote` jobs that use the cache can
+  pull images from the workspace Registry. Only jobs with publish access
+  can push. Read-only shards can pull.
+- Worker installation and remote previews show a release tag such as
+  `v1.54.0` or a version and build ID such as `1.54.0 (build 1a54e4639244)`.
+- Nix checks nested configuration includes for existing post-build hooks.
+  Package cache discovery uses the project's working directory.
+- Remote workers and shards name the run invocation that started them from
+  their first request, so Runs no longer shows a worker that stopped before
+  reporting as still running.
+- A remote `run` whose successful command leaves a Cargo target in an entry
+  without `kind = "cargo-target"` now skips saving that entry with a warning and
+  saves the other entries. It previously failed the run and saved nothing.
+  `--fail-on-cache-error` still fails the run.
+- macOS and Windows remote workers run each command in the same directories,
+  `boringcache-remote/{source,home,tmp,bin}` under the login's temporary
+  directory, instead of a new random directory per command. A restored Cargo
+  target now stays fresh on these workers; before, Cargo rebuilt every unit
+  because the source and Cargo home paths changed on each run. One remote
+  command at a time can use a host; another refuses to start while the
+  directories exist.
+- When a Windows remote worker's CLI cannot start because the Microsoft Visual
+  C++ runtime is missing, `doctor --connect` and remote commands say to install
+  the Visual C++ Redistributable. They previously reported exit 53 and advised
+  setting `worker.binary`.
+- A remote worker's cache restore and save print a `RUNNING` line every 30
+  seconds with the elapsed time and the bytes transferred so far, so a long
+  save or restore no longer looks stalled.
+- Windows binaries link the C runtime statically, so they run on a Windows
+  machine without the Microsoft Visual C++ Redistributable. CLI 1.53.1 and
+  earlier exit with `STATUS_DLL_NOT_FOUND` on such a machine.
+- Linux remote commands raise their soft open-file limit to 65,536 when the
+  inherited hard limit permits it. Higher soft limits are preserved. Verbose
+  output shows the effective soft and hard limits.
+- `onboard` writes GitHub Actions workflows for a Machine connection by default:
+  the job gets `id-token: write` and no BoringCache secrets. `--github-secrets`
+  and `--create-ci-tokens` still write the restore and save tokens. When a job
+  has no `permissions` block, onboard adds one only if every action it uses is
+  known not to need the GitHub token's other scopes and no step pushes;
+  otherwise the workflow is left for you to grant `id-token: write` yourself.
+- `doctor` accepts a workflow whose BoringCache job has `id-token: write` and no
+  tokens. Its finding for a job with neither is now `missing_ci_authentication`,
+  replacing `missing_restore_token`.
+- When `onboard` leaves a workflow unchanged because it uses a build tool's
+  cache, such as `Swatinem/rust-cache` or setup-go, it names the BoringCache
+  mode to use instead of suggesting an archive profile.
+- Repository plans written by the CLI leave out settings that keep their
+  default value, such as `read-only = false`.
+- Private GitHub merge queue jobs can save to queue-specific tags when enabled
+  on the repository's Machine connection. The target branch can restore those
+  caches after the queued commit merges.
+- Observability JSONL records are written with one write call each, so records
+  from concurrent processes sharing a file are not interleaved.
+- `remote add ubicloud` accepts the console URL as `project-id`, lists the
+  project's private subnets in the region, uses the only one or asks which to
+  use, and says whether the subnet's firewall accepts TCP 443. When the
+  project has no subnet, it says how to create one.
+
+### Removed
+
+- The `namespace`, `avrea` and `nomac` remote providers. A `.boringcache.toml`
+  that still has such a remote keeps working for every command that does not
+  select it, including `run --local`. A run that selects one, by `--remote`,
+  as the default, as the only remote, from a profile or in `fallback-remotes`,
+  stops before any remote work and says to remove the remote or change its
+  provider. macOS and Windows workers run over SSH. `--env` still refuses to
+  forward these providers' token variables.
 
 ## [1.53.1] - 2026-12-14
 
@@ -1594,7 +1691,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.53.1...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.54.0...HEAD
+[1.54.0]: https://github.com/boringcache/cli/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/boringcache/cli/compare/v1.53.0...v1.53.1
 [1.53.0]: https://github.com/boringcache/cli/compare/v1.52.1...v1.53.0
 [1.52.1]: https://github.com/boringcache/cli/compare/v1.52.0...v1.52.1
