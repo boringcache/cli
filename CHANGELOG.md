@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [1.55.1] - 2026-12-17
+
+### Changed
+
+- Automatic CI caching now reads comments in `turbo.json` and respects
+  existing remote cache settings. An empty `NX_CLOUD_ACCESS_TOKEN` no
+  longer prevents Nx from using the job cache.
+
+- `artifact push` works in restore-only jobs that use a Machine connection,
+  such as pull requests. The upload is an Artifact that only jobs in the same
+  CI run can read, and the command warns when it stores one. `--json` output
+  includes `write_scope`. These jobs cannot pass `--permanent`, and uploads
+  stay off when a publisher trust policy is configured. A CI broker whose job
+  started with publish access refuses run-only uploads after it loses that
+  access, so a job that lost trust fails instead of writing run-only
+  Artifacts.
+- `ci trust --json` reports `artifact_upload`: `workspace`, `run`, or `none`.
+  It is `run` only for a restore-only Machine connection job that asked for
+  `auto` or `restore`.
+
+### Fixed
+
+- Automatic CI caching now saves Composer package downloads and finds
+  Pixi packages in the cache directory reported by Pixi. Dart restores
+  package hashes alongside hosted packages.
+- On Linux, ccache statistics and helper shutdown now work when mise
+  provides the ccache executable.
+
 ## [1.55.0] - 2026-12-17
 
 ### Added
@@ -1722,7 +1751,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.55.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.55.1...HEAD
+[1.55.1]: https://github.com/boringcache/cli/compare/v1.55.0...v1.55.1
 [1.55.0]: https://github.com/boringcache/cli/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/boringcache/cli/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/boringcache/cli/compare/v1.53.0...v1.53.1
