@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.55.0] - 2026-12-17
+
+### Added
+
+- `ci start` detects dependency stores from project files and restores them
+  before the build. A writable job saves them at `ci stop`. Use `--profile`
+  to choose the job archives or `--skip-archives` to disable them.
+
+### Changed
+
+- `boringcache gha` lets restore-only jobs, such as pull requests and merge
+  queue jobs, use `actions/upload-artifact` and `actions/download-artifact`.
+  The job uploads Artifacts that only jobs in the same workflow run can read,
+  using a run-scoped Artifact capability from the CI broker. With a CI broker,
+  `--read-only` now keeps only the Actions cache read-only. A service that uses
+  static tokens still needs a save token for uploads, and `--read-only` keeps
+  them off. When BoringCache refuses the run-scoped capability, or a publisher
+  trust policy is configured, artifact uploads stay disabled and the service
+  says why at startup.
+
+### Fixed
+
+- `ci start` respects Go and ccache settings in files relative to the job
+  workspace. A configured Yarn cache folder also disables Yarn's global cache
+  unless the job already sets the folder or global cache option.
+- On Linux and macOS, `ci start` configures Go, ccache, sccache and detected
+  Turbo and Nx projects through the job environment. Changing PATH or using
+  an absolute executable path keeps the cache available. `ci stop` reports
+  measured cache activity, errors and endpoints that received no requests.
+  Hosted Runs show the writes each tool made through a shared cache proxy.
+
 ## [1.54.0] - 2026-12-15
 
 ### Added
@@ -1691,7 +1722,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.54.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.55.0...HEAD
+[1.55.0]: https://github.com/boringcache/cli/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/boringcache/cli/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/boringcache/cli/compare/v1.53.0...v1.53.1
 [1.53.0]: https://github.com/boringcache/cli/compare/v1.52.1...v1.53.0
