@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.56.1] - 2026-12-18
+
+### Fixed
+
+- On Windows, `boringcache ci start` now releases the caller's pipes when startup finishes. CI steps that capture output can continue while the cache runs.
+
 ## [1.56.0] - 2026-12-18
 
 ### Added
@@ -1770,7 +1776,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.56.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.56.1...HEAD
+[1.56.1]: https://github.com/boringcache/cli/compare/v1.56.0...v1.56.1
 [1.56.0]: https://github.com/boringcache/cli/compare/v1.55.1...v1.56.0
 [1.55.1]: https://github.com/boringcache/cli/compare/v1.55.0...v1.55.1
 [1.55.0]: https://github.com/boringcache/cli/compare/v1.54.0...v1.55.0
