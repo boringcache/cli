@@ -8,6 +8,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.56.0] - 2026-12-18
+
+### Added
+
+- A Machine connection can now limit shared cache saves to a selected
+  branch and let eligible jobs reuse an isolated cache on repeat builds.
+  Isolated saves are off by default.
+
+### Fixed
+
+- The runner-local Actions cache service now reports the CI job and attempt,
+  time spent restoring and saving, and missed key fingerprints. Insights can
+  separate jobs in the same run without storing their cache key text.
+- Automatic CI caching now handles sbt tasks that start with `-D` or `-J`
+  options. Bazel and Bazelisk can use build presets from a separate rc file
+  when it leaves the cache configuration to the job.
+- Buck2 now receives its cache configuration after the action when global
+  options take a separate value, as in `buck2 --verbose 1 build //:app`.
+
 ## [1.55.1] - 2026-12-17
 
 ### Changed
@@ -1751,7 +1770,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.55.1...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.56.0...HEAD
+[1.56.0]: https://github.com/boringcache/cli/compare/v1.55.1...v1.56.0
 [1.55.1]: https://github.com/boringcache/cli/compare/v1.55.0...v1.55.1
 [1.55.0]: https://github.com/boringcache/cli/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/boringcache/cli/compare/v1.53.1...v1.54.0
