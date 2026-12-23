@@ -8,6 +8,134 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.57.0] - 2026-12-23
+
+### Changed
+
+- Automatic mode no longer saves npm, pnpm, Yarn or Bun downloads unless the
+  project lists the entry in `.boringcache.toml`. `npm ci` no longer restores
+  `node_modules`, because it deletes that folder before it installs.
+
+- Automatic mode saves project folders such as `node_modules` from the
+  directory where the command runs. Each project below the checkout root gets
+  its own tag. Installs outside the checkout are skipped.
+
+- On Linux and macOS, `boringcache ci start` can prepare build caching for
+  `./gradlew` with Gradle 8.14.5 or newer. It uses the normal Gradle User Home,
+  works beside the init scripts of `gradle/actions/setup-gradle`, respects
+  existing remote caches and removes its init script at `ci stop`. It covers
+  included builds inside the checkout and projects up to three folders below
+  its top, such as `apps/android`.
+
+- Without `GRADLE_USER_HOME`, the Gradle setup uses `.gradle` in the account's
+  home folder, as Java does. It used `HOME`, which GitHub's runner changes in
+  container jobs, so Gradle never read the setup there.
+
+- Automatic mode gives each Rust project below the checkout root its own tag
+  for the Cargo target folder. Before, two projects replaced each other's
+  saved folder. Automatic mode also caches `cargo ndk` builds.
+
+- Compiling with an older ccache no longer fails under automatic mode.
+  The CLI wrote the remote storage setting in a form that only newer versions
+  read, and its server refused the shorter keys of older versions. Ubuntu
+  24.04 ships ccache 4.9.
+
+- `boringcache bazel-reapi --remote NAME` runs the whole Bazel command on the
+  worker, as `--remote` does for the other tool adapters. Bazel and its tools
+  must be on the worker, and outputs stay there. To keep Bazel on the caller
+  and send its actions to the worker, use the new `--remote-exec NAME`.
+
+- `boringcache bazel` accepts `--remote NAME`.
+
+- CLI connections offer the hybrid post-quantum key exchange X25519MLKEM768
+  and use it when the server supports it. This covers the API, storage and
+  direct worker links. The CLI now uses AWS-LC for TLS instead of ring.
+
+- Tool adapters accept `--shards N` with `--remote NAME`. `boringcache moon
+  --remote NAME --shards 4 -- COMMAND` runs the command on four workers, like
+  `run --shards`. Each shard only reads the cache, and the command chooses its
+  work from `BORINGCACHE_SHARD_NUMBER` and `BORINGCACHE_SHARD_COUNT`.
+  `--results DIR` sets the results directory. `docker` and `buildkit` keep
+  their client on the caller and do not take `--shards`.
+
+- Before the build starts, a read-only shard downloads what its own number read
+  in earlier runs, instead of what every shard read. This applies to `--shards`,
+  to `run --shard I/N`, and to jobs that set `BORINGCACHE_SHARD_NUMBER` and
+  `BORINGCACHE_SHARD_COUNT`. A shard's first run, and a run with a new shard count,
+  download the reads of the whole tag as before.
+
+- On Linux and macOS, `boringcache ci start` prepares the HTTP cache for
+  Bazel launchers that bypass PATH in a checked-out Bazel workspace.
+  A temporary home rc import applies only to that checkout. Setup skips
+  existing cache settings and Bazel REAPI configurations.
+
+- Automatic mode and `boringcache run` recognize supported package commands
+  after `mise exec … --` and `mise x … --`, including `bundle install`.
+
+- `boringcache bazel` and `boringcache bazel-reapi` now pass their cache
+  settings to Bazel in one file, added with `--bazelrc` after the command's
+  own `--bazelrc` files and before `--bazelrc=/dev/null`. The CLI removes
+  the file when the command ends. The file has lines for the command being
+  run, such as `test` lines for `bazel test`, so the settings replace that
+  command's lines and `build` lines in the project `.bazelrc`. A flag on
+  the command line or a `--config` preset named on the command line wins
+  over them. A command with `--ignore_all_rc_files`, which makes Bazel
+  skip the file, and a command that starts with a program other than
+  `bazel` or `bazelisk`, such as a wrapper script, get command-line flags
+  instead. The CLI only probes the version of Bazel and Bazelisk so a
+  wrapper runs once. Automatic mode now also caches commands with
+  `--ignore_all_rc_files`. `bazel-reapi` no longer sets `BAZELRC` for the wrapped command.
+  Docker builds still use it. A wrapper script that runs Bazel 9 without
+  passing on its arguments therefore no longer gets the cache settings.
+  `bazel-reapi` used to drop one of its settings when the command passed
+  the same option, such as `--action_env` or `--remote_header`; the file
+  now always applies its settings, and a command-line value for the same
+  option or variable still wins.
+
+### Fixed
+
+- Eager Bazel and Bazel REAPI warmup keeps small cache tags eligible for full
+  hydration after the first publisher reports a few reads of its own outputs.
+  The existing 2 GiB and local-cache limits apply.
+
+- `boringcache bazel-reapi` turns off `--remote_cache_compression` when a
+  project's `.bazelrc` sets it. Bazel rejected the cache endpoint, which
+  serves uncompressed blobs, and failed every action.
+
+- `boringcache xcode` and automatic Xcode add `-derivedDataPath` only when
+  the command has `-scheme`, `-testProductsPath` or `-xctestrun`. Xcode
+  rejects the flag without one of them and exits 64, which failed
+  target-only builds such as CMake compiler checks. The dry run leaves
+  the derived-data path empty for these builds.
+
+- Automatic Bazel no longer skips a project whose `.bazelrc` imports another
+  file or continues a line. It reads imported files and leaves a command
+  unchanged only when a line that applies sets a remote cache, remote
+  executor, disk cache, remote header, instance name, credential helper,
+  upload policy or build event service. A line applies when it has no config name or names
+  a config the command uses. A `--bes_backend` flag on the command line now
+  also leaves the command unchanged. The check, and the execution-log
+  check, also read the file named by `BAZELRC`, which Bazel 9 reads after
+  the home `.bazelrc`.
+
+- The `.bazelrc` lines written for the Action, Docker builds and
+  `bazel-reapi` now quote a value that contains a space, such as a `PATH`
+  with a folder whose name has a space. Bazel split the unquoted value and
+  the build failed.
+
+- `boringcache bazel` and `boringcache bazel-reapi` no longer fail on Bazel 6
+  and 7 with "Unrecognized option: --remote_cache_async=false". The adapter
+  checks the Bazel version and uses `--remote_cache_async=false` on Bazel 8
+  and later and `--experimental_remote_cache_async=false` on older releases.
+  The `.bazelrc` lines written for the Action take the release from
+  `USE_BAZEL_VERSION` or `.bazelversion`. When neither names one, and in
+  Docker builds, they use the older name, which Bazel 6 to 9 accept; Bazel 8
+  and later print a deprecation warning for it.
+
+- When `boringcache gha` runs under a GitHub workload session and
+  `--repository-id` names a different repository, the service now reports
+  that mismatch at startup instead of saying the workspace refused the cache.
+
 ## [1.56.1] - 2026-12-18
 
 ### Fixed
@@ -1776,7 +1904,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.56.1...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.57.0...HEAD
+[1.57.0]: https://github.com/boringcache/cli/compare/v1.56.1...v1.57.0
 [1.56.1]: https://github.com/boringcache/cli/compare/v1.56.0...v1.56.1
 [1.56.0]: https://github.com/boringcache/cli/compare/v1.55.1...v1.56.0
 [1.55.1]: https://github.com/boringcache/cli/compare/v1.55.0...v1.55.1
