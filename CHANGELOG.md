@@ -7,6 +7,244 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.58.0] - 2026-12-27
+
+### Added
+
+- `boringcache config explain` shows each setting in effect in a directory and
+  what set it, the dependency directories that automatic mode detects, and the
+  settings that the CLI does not use. Add `--json` for scripts.
+
+- `minimum-cli = "1.58.0"` in `.boringcache.toml` stops CLIs older than that
+  version. Use it for a setting that must not be left out.
+
+- The receipt of a native command has an optional `machine` field: the CPUs and
+  memory of the host that ran it and, on Linux, its CPU, memory and disk
+  activity. BuildKit receipts omit it, because the caller cannot observe the
+  builder.
+- `shards.json` reports when each shard started and how long its stages took.
+
+- `boringcache onboard` moves the package cache of `actions/setup-node` (npm,
+  pnpm, Yarn) and `actions/setup-python` (pip) steps. It turns off the setup
+  step's own cache, adds one BoringCache step to each job, and adds a profile
+  named after the package manager. Workflows that it cannot move, such as those
+  with a conditional setup step or a Poetry or Pipenv cache, stay unchanged and
+  are reported.
+
+- `boringcache ci start` caches Docker builds on GitHub-hosted runners without
+  any setting. Before, this needed `BORINGCACHE_EPHEMERAL_PRIVILEGED_RUNNER=1`,
+  which other disposable runners still need.
+
+- A Docker build can start from an image that only this machine's Docker has,
+  for example one that an earlier step built. The CLI passes it to the managed
+  builder. Before, the builder asked the registry for it and the build failed.
+
+- GitHub Actions jobs that someone starts from an issue, comment or review, such
+  as a coding agent, can save to an isolated agent cache. The Workspace needs
+  isolated cache saves turned on in Trust, and the repository must be private or
+  internal. Shared caches stay read-only for these jobs.
+
+- `boringcache onboard` adds Turborepo, Nx, Gradle and Maven adapters when their
+  configuration file is at the project root. It also adds a `ci` profile with
+  the dependency directories it detects, except those that an adapter restores.
+
+- `onboard` and `doctor` say when the workspace's plan does not allow saves, and
+  link the page where an administrator can change that.
+
+### Changed
+
+- A setting in `.boringcache.toml` that the CLI does not know no longer stops the
+  command. The CLI prints a warning with its line and uses the rest of the file.
+  A likely misspelling, an unknown trust setting, a misplaced setting that
+  limits what is saved, and a wrong value still stop it. A remote with an unknown provider or setting stops only the commands that
+  use it. `audit --write` and `onboard` do not save such a file, because saving
+  would delete the settings.
+- `boringcache gradle` no longer adds `org.gradle.caching=true` to your
+  `gradle.properties`. A line that an earlier version added stays until you
+  remove it.
+- `boringcache maven` restores the files under `.mvn` when the command ends. It
+  used to leave `extensions.xml` and `maven-build-cache-config.xml` behind.
+- The Gradle and Maven adapters add flags only to a command that is Gradle or
+  Maven. A script or a `make` target that starts Gradle or Maven gets the
+  cache settings from the environment. Before,
+  `boringcache gradle -- bash -c ...` failed because `bash` received
+  `--build-cache`.
+- The Bazel adapter keeps the action environment of a project that sets `PATH`,
+  `CC`, `CXX` or `LD` for its actions, or turns off the strict action
+  environment. It used to replace them, and such a build could fail only under
+  BoringCache.
+- The Nx adapter uploads an artifact as received when it needs no change. It
+  used to unpack and compress every artifact again.
+- Cargo target pruning reads the details of each build output once instead of
+  twice, so large targets are checked faster.
+
+- `boringcache login` and `boringcache onboard` save a token that can restore and
+  save, not an administrator token that lasts a year. Commands that need
+  administrator access, such as `token create`, `rm`, `workspace create`,
+  `artifact delete` and remote builds on a compute connection, ask you to approve
+  it in the browser. It lasts 8 hours, or longer for a remote run
+  with a longer timeout. In a script, run
+  `boringcache login --admin` first or set `BORINGCACHE_ADMIN_TOKEN`. A login from
+  an earlier version keeps its access. Sign in again to replace it, and revoke the
+  old token on the Tokens page.
+
+- With `--fail-on-cache-error`, `boringcache run` and the adapter commands exit
+  with code 78 before the build starts when they find no token. They ran the
+  build without caching before. A build command that uses `{ENDPOINT}`, `{PORT}`
+  or `{CACHE_REF}` also stops, because it received the placeholder as text. Runs
+  with `--phase`, which the Action uses, still continue without a token.
+
+- `boringcache audit --write` adds workflow cache paths to an existing `ci`
+  profile. It skipped the profile before, so a migrated job could lose a path.
+
+- When `onboard` grants `id-token: write`, it grants it only to the job that uses
+  BoringCache. It added the grant to the workflow's shared `permissions` before,
+  so other jobs received it too. Reusable workflows stay unchanged, because their
+  callers must grant it as well.
+
+- `boringcache doctor` prints the number of warnings instead of "Doctor check
+  passed." when it has any. Its exit code is unchanged.
+
+- `onboard` no longer prints estimated savings when it does not know which paths
+  a workflow caches.
+
+- In automatic mode, `docker buildx build` and `docker buildx bake` put the image
+  into Docker when the command does not say where it goes, as Docker's default
+  builder does, also when the build pushes the image. A builder chosen with
+  `docker buildx use` keeps its builds.
+
+- In automatic mode, each Dockerfile, build context, target and Bake or Compose
+  file gets its own cache tag, unless `[adapters.docker]` sets a tag. Before, all
+  Docker builds in a repository saved to one tag. Builds that differ only in
+  their build arguments still share a tag.
+
+- Automatic mode wraps Docker Compose only for `build` and with `--build`.
+
+- On a disposable runner, a second Docker build at the same time in one
+  repository gets its own builder, which the CLI removes afterwards.
+
+- A Docker build runs without the cache, with one warning, when the CLI cannot
+  prepare its builder. Examples are a Docker engine on another machine, a
+  builder image that cannot be pulled, or another build that is using the
+  builder. Before, the command failed. `--fail-on-cache-error` still fails.
+- A Docker build also runs without the cache when a firewall blocks the builder
+  from the cache proxy or when the builder network has no IPv4 gateway. The CLI
+  checks the connection before the build starts.
+
+### Fixed
+
+- A build starts after 15 seconds when the API accepts connections but does not
+  answer. With `--fail-on-cache-error` it starts after 25 seconds, and the
+  command fails at the end if a cache read got no answer. It used to wait
+  about 90 seconds before the command and up to three minutes after it. The CLI
+  prints one warning and uses the cache again when the API answers.
+- Commands started at the same moment each get a cache port. Before, all but
+  one could wait four seconds and then run without the cache.
+- The local cache size limit counts files from earlier and concurrent runs.
+  Each run used to count only its own files, so the folder could grow past the
+  limit. The files unused for the longest time are removed first.
+- Closing the terminal stops the command and its cache proxy, and removes the
+  proxy's temporary files. Later runs remove files
+  that a killed proxy left more than a day ago.
+- `boringcache -v restore TAG:PATH` with a default workspace restores the
+  entry. With a global flag before the command, it used to exit 0 without
+  restoring anything.
+- `boringcache status` and the `runs` commands name a run that needs attention,
+  for example "Needs attention: Turbo cache not saved in the last 14 days". They
+  used to print only the headline, which could report saved work.
+- `boringcache misses` prints the hit rate over all lookups. It used to print
+  only the warm hit rate, which counts only recurring misses and can be 100%
+  when many lookups miss.
+
+- Workflow migration keeps Windows line endings.
+
+- On a machine that runs several jobs, a job for a pull request, issue, comment
+  or review no longer replaces the local Cargo target snapshot that other builds
+  restore. It keeps a snapshot of its own.
+
+- `boringcache config list` and `config get` work before you sign in. An unset
+  token is shown as `(not set)` instead of `***`.
+
+- When a build command is typed without `--`, as in `boringcache turbo run
+  build`, the error includes the corrected command. Errors about a missing
+  workspace or token name the command that sets it up.
+
+- Docker commands that prepare the builder stop after a time limit instead of
+  waiting for an engine that does not answer.
+- The managed Docker builder no longer sends cache traffic to an HTTP proxy that
+  Docker's client configuration sets. Layer uploads went to that proxy, which
+  usually cannot reach the machine's cache proxy.
+- A download continues when the temporary login behind its S3 link has expired.
+  S3 answers such a link with 400, and the CLI now asks for a new one, as it
+  does after 403 and 404. Before, a long Docker build could fail when it needed
+  a cached layer late.
+- Downloads through the Actions cache service, and manifests for one platform of
+  a multi-platform image, also ask for a new link when storage refuses the old
+  one. The cache download continues from the byte it reached.
+
+### Security
+
+- `boringcache ci connect` sends the job's signed identity token, so the approval
+  page names the repository that asks and only that repository can finish. It also
+  sends the workspace from `.boringcache.toml` or `BORINGCACHE_DEFAULT_WORKSPACE`,
+  and only an administrator of that workspace can approve. A job must name its
+  workspace unless GitHub Actions or GitLab signs that the repository is private.
+  Before, anyone who could read the job log could open the approval link and
+  connect the repository to a workspace of their own.
+- The proxy checks a file in the local cache against its digest before it first
+  uses a file from an earlier run. A changed or incomplete file is removed and
+  downloaded again. Each run checks a file once, so a change made while the proxy
+  runs is not noticed.
+- The default local cache folder is private to your user. On a shared machine,
+  each further user gets a folder of their own. Before, the first user's folder
+  stopped the proxy from starting for everyone else.
+- The managed Docker builder no longer listens on a TCP port. A `RUN` step
+  could connect to that port and start a privileged step. The CLI now connects
+  to the builder with `docker exec`. The first Docker build after an upgrade
+  replaces the old builder and keeps its cache.
+- Each Docker build has its own credential for the cache proxy, and the proxy
+  refuses layer cache requests without it. A `RUN` step could write any cache
+  tag in the workspace, upload layers and read other tags.
+- Managed BuildKit `v0.35.2-bc.2` removes `CAP_NET_RAW` from build steps that
+  share the daemon's network (`--network=host` and native daemon steps, unless
+  `--security=insecure`), preventing raw-socket capture of cache and registry
+  credentials.
+- The cache proxy that `boringcache gradle`, `maven`, `bazel`, `sccache`,
+  `ccache`, `cargo`, `go`, `nix`, `turbo` and `nx` start answers only requests
+  with that command's credential, which is part of the proxy address. Any
+  program on the machine could use the proxy's address to read the cache or
+  write to it. Use `{ENDPOINT}` where your command needs the address, or
+  `BORINGCACHE_PROXY_ENDPOINT` in a script. Maven and Nix show the address in
+  process arguments, so a local user who can list them can still use it. A command
+  that contains `{PORT}`, `BORINGCACHE_PROXY_PORT` or the port number keeps a
+  proxy without a credential.
+- The cache proxies of `boringcache ci start`, of `--tool-cache` in Docker
+  builds and of the GitHub Action need a credential too. The tools get it with
+  the address. Another container or program that found the port could write to
+  these caches. `{CACHE_REF}` contains the credential.
+- No cache proxy answers a request that a web page sent.
+- Each `RUN` step in the managed Docker builder has its own network, as in
+  Docker's default builder. Steps shared the builder's network, where a step
+  that runs as root could read the builder's cache traffic. Steps use addresses
+  in `198.19.64.0/20`. Set `bridgeSubnet` under `[worker.oci]` in
+  `buildkitd.toml` to choose others. `networkMode` accepts only `bridge`, and
+  `grpc.address` can no longer name the old TCP address.
+- The cache proxy for a Docker build accepts manifest writes only for the cache
+  tags and image that the command planned. It no longer shows its status or
+  accepts tool cache and archive requests. The proxies for `--tool-cache`
+  accept only tool cache requests.
+- On Linux the cache proxy for a Docker build listens only on the builder's
+  network gateway address. It listened on every address before. It still does
+  when Docker runs in a virtual machine or when that address is not available.
+- `trust-policy: auto` restores without saving in GitHub jobs that anyone can
+  start on a public repository, such as `issue_comment` and `issues`, and in
+  `workflow_run` jobs that follow a pull request. These jobs run on the default
+  branch, so they counted as trusted and a job with a save token could publish
+  the shared cache from a pull request's code. Set `trust-policy: publish` when
+  such a job runs only trusted code. `--remote` starts no machine in jobs such
+  as `issue_comment`, or in `workflow_run` jobs that follow a pull request from
+  a fork. The command runs on the job's own runner when the remote has
+  `fallback = "local"`, and stops with an explanation otherwise.
 
 ## [1.57.0] - 2026-12-23
 
@@ -1904,7 +2142,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.57.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.58.0...HEAD
+[1.58.0]: https://github.com/boringcache/cli/compare/v1.57.0...v1.58.0
 [1.57.0]: https://github.com/boringcache/cli/compare/v1.56.1...v1.57.0
 [1.56.1]: https://github.com/boringcache/cli/compare/v1.56.0...v1.56.1
 [1.56.0]: https://github.com/boringcache/cli/compare/v1.55.1...v1.56.0

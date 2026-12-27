@@ -44,7 +44,10 @@ boringcache onboard
 `boringcache onboard` signs in, selects a workspace, and writes
 `.boringcache.toml` when it can. Workflow scanning is an explicit checkpoint:
 press Enter to skip it, or run `boringcache onboard --skip-workflows` (`-S`) to
-guarantee no workflow scan or write.
+guarantee no workflow scan or write. When you accept the scan, onboarding can
+move one `actions/cache` step with literal paths, or the package caches of
+`actions/setup-node` and `actions/setup-python` steps, and shows the diff before
+it writes.
 
 Start with the command that matches the cache your build already understands:
 
@@ -66,7 +69,8 @@ Use archive mode for explicit directories. Use an adapter command when the
 tool already has a native remote-cache protocol. Each adapter command reads its
 cache tag from `[adapters.<adapter>]` in `.boringcache.toml`, so the commands
 stay short and local builds and CI use the same settings. Pass `--tag` to
-override the tag for one run.
+override the tag for one run. `boringcache config explain` shows each setting in
+effect and what set it.
 
 ## GitHub Actions
 
@@ -85,6 +89,11 @@ steps:
       mode: archive
       cache-profiles: ci
 ```
+
+Archive mode restores the entries in the profiles that `cache-profiles` names in
+`.boringcache.toml`. Onboarding adds a `ci` profile when it detects dependency directories that no
+adapter restores. For a tool with an adapter, use its mode instead, such as
+`mode: turbo` or `mode: gradle`, which needs no profile.
 
 After **Connect CI** approves the repository once, the Action starts a
 short-lived Machine connection automatically. Pull requests restore by default;
