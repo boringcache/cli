@@ -18,7 +18,7 @@ agent's environment so each machine can use work already completed elsewhere.
 | [Cache](https://boringcache.com/build-cache) | Shares directory caches and native build results across CI and local development. Supported tools include Docker, Cargo, Bazel, Gradle, Nx, and Turborepo. |
 | [Artifacts](https://boringcache.com/docs/artifacts) | Keeps binaries, test reports, and release packages with retention you choose. Download an exact output by its immutable Artifact ID for testing or deployment. |
 | [Registry](https://boringcache.com/registry) | Stores private container images alongside your cache and build outputs. Push images with the BoringCache CLI, pull with Docker or any OCI client, and pin deployments to an image digest. |
-| [Run](https://boringcache.com/run) | Runs a build or test command with the cache restored before it and saved after, on your laptop, in CI, or with `--remote` on a bigger machine in your cloud or provider account or on your own server. Your provider bills the machine. |
+| [Run](https://boringcache.com/run) | Runs a build or test command with the cache restored before it and saved after, on your laptop or in CI. |
 
 Matching cache content is stored once within a workspace, so related builds can
 reuse existing data without uploading another full copy. Native integrations
@@ -83,7 +83,7 @@ permissions:
   id-token: write
 
 steps:
-  - uses: boringcache/one@16fd15dac2c9bef9e974d8f5b4a5b2da68182291 # v1.57.0
+  - uses: boringcache/one@0c6d1e974189e39f4498280f3bbd57c749a7d78d # v1.58.0
     with:
       trust-policy: auto
       mode: archive
