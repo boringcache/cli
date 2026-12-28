@@ -7,6 +7,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.59.0] - 2026-12-28
+
+### Added
+
+- `boringcache onboard --automatic` replaces all the caches in a job with one
+  BoringCache step in `mode: ci`, which finds the tools itself. It covers
+  several and mixed caches in one workflow: `actions/cache` steps for folders
+  that a known tool owns, and the caches of the Go, Node.js, Python, Java, .NET,
+  Gradle, uv, Rust, Ruby, Deno, pnpm, golangci-lint and Composer actions.
+  Folders that no tool owns stay in the GitHub cache. This is a candidate:
+  without the option, onboarding works as before.
+
+- `boringcache ci start` also detects projects up to three folders below the
+  checkout root, any Python project that uv installs, and the caches of
+  golangci-lint, the Gradle wrapper, pre-commit and Playwright.
+
+- Onboarding can add `id-token: write` to a job when the workflow has a one-line
+  `permissions` value such as `read-all`, and to more jobs that use common
+  third-party actions.
+
+- Automatic mode (`boringcache ci start` and the Action's `mode: ci`) also caches
+  the folders that `[entries.NAME]` names, when no profile or adapter uses the
+  entry. Before, a project needed a profile for this, and the profile switched
+  detection off.
+
+- `enabled = false` in `[adapters.NAME]` or `[entries.NAME]` keeps automatic mode
+  away from one tool or folder.
+
+- Automatic mode loads a tool's cache ahead when the tool first asks for it.
+  Before, it fetched each file when a tool needed it, so Go, Bazel, Gradle and
+  Maven builds with many small files took far longer than with their own
+  commands.
+
+- Automatic mode caches `./gradlew` builds with Gradle 6.0 or newer instead of
+  8.14.5, also after `boringcache gradle` ran with the same Gradle home. It turns
+  Gradle's build cache on unless the project or the account turned it off or
+  configured a cache of its own.
+
+- Automatic mode caches `./mvnw` builds in projects that use Maven's build cache
+  extension, with Maven 3.9 or newer. Before, only `mvn` from `PATH` was cached.
+
+- Automatic mode does not share build results for Pants projects with
+  `resolver = "uv"`. Pants then stores results that point to a virtual
+  environment on the machine that built them, and builds on other machines
+  failed.
+
+- Automatic mode caches the Cargo target folder when sccache is not installed, as
+  on GitHub's runners. Before, such a job cached only the downloaded crates.
+
+### Changed
+
+- Automatic mode no longer caches `node_modules` for `pnpm install`, because the
+  restore and save took longer than the install. Add `[entries.node_modules]` to
+  cache it.
+
+- A Cargo target is saved when the only change in the checkout is a `Cargo.lock`
+  that Git does not track.
+
+- The standalone Rust cache learns from prior builds instead of warming without
+  read history.
+
+- Automatic cache proxies report one tool identity per tool session.
+
+- Updated the `quick-xml` dependency from 0.42 to 0.43.
+
+### Removed
+
+- BoringCache no longer runs commands on other machines. This removes `--remote`
+  for commands, adapters, Docker and BuildKit, `--remote-exec` for
+  `bazel-reapi`, `--shards` for commands without BuildKit, `boringcache remote
+  add` and `doctor --remote`. `boringcache run` works as before on the machine
+  that calls it. A remote builder that you set up in Docker or Bazel itself is
+  not affected.
+  - These options stop with an error. So does a selected profile that sets
+    `remote`, because its command would otherwise run on the wrong machine. Pass
+    `--local` to run it here, or remove the setting.
+  - `[remotes]`, `[worker-defaults]` and unselected profiles with `remote` print
+    a warning and change nothing. `config explain` lists them.
+
+### Fixed
+
+- `boringcache bazel-reapi` no longer switches off a remote executor that your
+  `.bazelrc` sets. It runs the command as written, without the cache, and says
+  so. With `--fail-on-cache-error` it stops instead.
+
+### Security
+
+- Every local cache proxy now requires a per-session or per-user credential. The
+  unauthenticated exceptions for `mode: gradle`, explicit `--port`, and commands
+  naming `{PORT}` or `BORINGCACHE_PROXY_PORT` are removed.
+
 ## [1.58.0] - 2026-12-27
 
 ### Added
@@ -56,8 +147,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A setting in `.boringcache.toml` that the CLI does not know no longer stops the
   command. The CLI prints a warning with its line and uses the rest of the file.
   A likely misspelling, an unknown trust setting, a misplaced setting that
-  limits what is saved, and a wrong value still stop it. A remote with an unknown provider or setting stops only the commands that
-  use it. `audit --write` and `onboard` do not save such a file, because saving
+  limits what is saved, and a wrong value still stop it. `audit --write` and `onboard` do not save such a file, because saving
   would delete the settings.
 - `boringcache gradle` no longer adds `org.gradle.caching=true` to your
   `gradle.properties`. A line that an earlier version added stays until you
@@ -80,10 +170,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `boringcache login` and `boringcache onboard` save a token that can restore and
   save, not an administrator token that lasts a year. Commands that need
-  administrator access, such as `token create`, `rm`, `workspace create`,
-  `artifact delete` and remote builds on a compute connection, ask you to approve
-  it in the browser. It lasts 8 hours, or longer for a remote run
-  with a longer timeout. In a script, run
+  administrator access, such as `token create`, `rm`, `workspace create` and
+  `artifact delete`, ask you to approve it in the browser. It lasts 8 hours. In a
+  script, run
   `boringcache login --admin` first or set `BORINGCACHE_ADMIN_TOKEN`. A login from
   an earlier version keeps its access. Sign in again to replace it, and revoke the
   old token on the Tokens page.
@@ -241,10 +330,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `workflow_run` jobs that follow a pull request. These jobs run on the default
   branch, so they counted as trusted and a job with a save token could publish
   the shared cache from a pull request's code. Set `trust-policy: publish` when
-  such a job runs only trusted code. `--remote` starts no machine in jobs such
-  as `issue_comment`, or in `workflow_run` jobs that follow a pull request from
-  a fork. The command runs on the job's own runner when the remote has
-  `fallback = "local"`, and stops with an explanation otherwise.
+  such a job runs only trusted code.
 
 ## [1.57.0] - 2026-12-23
 
@@ -2142,7 +2228,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.58.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.59.0...HEAD
+[1.59.0]: https://github.com/boringcache/cli/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/boringcache/cli/compare/v1.57.0...v1.58.0
 [1.57.0]: https://github.com/boringcache/cli/compare/v1.56.1...v1.57.0
 [1.56.1]: https://github.com/boringcache/cli/compare/v1.56.0...v1.56.1
