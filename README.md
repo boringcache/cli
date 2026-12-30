@@ -5,20 +5,19 @@
 
 # BoringCache CLI
 
-Shared build cache, retained artifacts, and private container images for CI and local development.
+Shared build cache for CI and local development.
 
 Reuse dependency downloads, compiler results, task outputs, and Docker layers
 across compatible builds. Run BoringCache on your laptop, in CI, or in a coding
 agent's environment so each machine can use work already completed elsewhere.
 
-## What you can reuse, keep, and run
+## What you can reuse
 
-| Product | What it does |
+| Your build needs | What BoringCache provides |
 |---|---|
-| [Cache](https://boringcache.com/build-cache) | Shares directory caches and native build results across CI and local development. Supported tools include Docker, Cargo, Bazel, Gradle, Nx, and Turborepo. |
-| [Artifacts](https://boringcache.com/docs/artifacts) | Keeps binaries, test reports, and release packages with retention you choose. Download an exact output by its immutable Artifact ID for testing or deployment. |
-| [Registry](https://boringcache.com/registry) | Stores private container images alongside your cache and build outputs. Push images with the BoringCache CLI, pull with Docker or any OCI client, and pin deployments to an image digest. |
-| [Run](https://boringcache.com/run) | Runs a build or test command with the cache restored before it and saved after, on your laptop or in CI. |
+| Dependency downloads and directory caches | Restore and save explicit directories through an archive profile, or wrap a command with `boringcache run`. |
+| Compiler and task results | Connect supported tools such as Cargo, sccache, ccache, Go, Bazel, Gradle, Maven, Nx, Turborepo, Nix, and Xcode to shared cache. Your build tools decide which results can be reused. |
+| Docker and BuildKit builds | Reuse layers, cache mounts, and supported inner tool caches through the managed BuildKit backend. |
 
 Matching cache content is stored once within a workspace, so related builds can
 reuse existing data without uploading another full copy. Native integrations
@@ -26,8 +25,9 @@ keep your build tool's rules for deciding which results are reusable.
 
 Trusted builds can publish shared cache. Pull requests and coding agents can
 use restore-only access to reuse it while keeping their new outputs local.
-Cache, Artifacts, and Registry include managed storage; see
-[plans and allowances](https://boringcache.com/pricing).
+Coding agents can also install the embedded BoringCache skills directly from
+the CLI with `boringcache skills install`. BoringCache includes managed
+storage; see [plans and allowances](https://boringcache.com/pricing).
 
 Explore [recorded builds](https://boringcache.com/demo) to see cache hits and
 transfers, or [benchmarks](https://boringcache.com/benchmarks) for build-time and
