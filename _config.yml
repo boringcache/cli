@@ -1,6 +1,6 @@
 # GitHub Pages configuration for install.boringcache.com
 title: "BoringCache CLI Installation"
-description: "Install the BoringCache CLI for shared build cache, artifacts, and private container images."
+description: "Install the BoringCache CLI for shared build cache across CI, Docker builds, coding agents, and local development."
 
 # Serve install.sh at root
 defaults:

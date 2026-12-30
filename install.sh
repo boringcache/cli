@@ -14,7 +14,7 @@ NC='\033[0m' # No Color
 
 # GitHub repository
 REPO="boringcache/cli"
-ARTIFACT_ORIGIN="https://artifacts.boringcache.com"
+RELEASE_ORIGIN="${BORINGCACHE_RELEASE_ORIGIN:-}"
 BINARY_NAME="boringcache"
 KEYED_RELEASE_MINIMUM_VERSION='v1.31.0'
 CHECKSUM_CERTIFICATE_IDENTITY_REGEXP='^https://github\.com/boringcache/monorepo/\.github/workflows/(cli-release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+|cli-release-checksums\.yml@refs/heads/main)$'
@@ -81,7 +81,7 @@ get_latest_release() {
     
     # If API fails (e.g., private repo), fall back to known version
     # This should be updated when new versions are released
-    local fallback_version="v1.59.0"
+    local fallback_version="v1.60.0"
     
     print_warning "GitHub API unavailable, using fallback version: $fallback_version" >&2
     print_warning "This may not be the latest version. Check https://github.com/${repo}/releases manually." >&2
@@ -162,7 +162,6 @@ download_release_file() {
     local asset="$2"
     local output="$3"
     local temporary="${output}.part"
-    local canonical_url="${ARTIFACT_ORIGIN}/releases/cli/${version}/${asset}"
     local github_url="https://github.com/${REPO}/releases/download/${version}/${asset}"
     local signature_policy=""
 
@@ -171,16 +170,17 @@ download_release_file() {
         return 1
     fi
 
-    if [ "${signature_policy}" = "keyless" ]; then
+    if [ "${signature_policy}" = "keyless" ] || [ -z "${RELEASE_ORIGIN}" ]; then
         transfer_release_file "${github_url}" "${temporary}" "${output}"
         return $?
     fi
 
-    if transfer_release_file "${canonical_url}" "${temporary}" "${output}"; then
+    local custom_url="${RELEASE_ORIGIN%/}/releases/cli/${version}/${asset}"
+    if transfer_release_file "${custom_url}" "${temporary}" "${output}"; then
         return 0
     fi
 
-    print_warning "Canonical ${asset} download failed; using the GitHub mirror for ${version}." >&2
+    print_warning "Custom release origin ${asset} download failed; using the GitHub release for ${version}." >&2
     transfer_release_file "${github_url}" "${temporary}" "${output}"
 }
 

@@ -50,12 +50,13 @@ test_installer() {
     # shellcheck source=/dev/null
     . "${installer}"
 
+    RELEASE_ORIGIN="https://releases.example.test"
     download_log="${fixture_dir}/release-downloads"
     downloaded_release="${fixture_dir}/downloaded-release"
     download_file() {
         printf '%s\n' "$1" >> "${download_log}"
         case "$1" in
-            "${ARTIFACT_ORIGIN}"/*)
+            "${RELEASE_ORIGIN}"/*)
                 printf 'partial canonical download\n' > "$2"
                 return 22
                 ;;
@@ -70,28 +71,28 @@ test_installer() {
         "https://github.com/boringcache/cli/releases/download/v1.20.0/boringcache-linux-amd64" >/dev/null ||
         fail "${fixture_name} did not use the exact historical GitHub release"
     [ "$(wc -l < "${download_log}" | tr -d ' ')" = "1" ] ||
-        fail "${fixture_name} tried the canonical origin for a historical release"
+        fail "${fixture_name} tried the custom origin for a historical release"
     [ "$(cat "${downloaded_release}")" = "GitHub mirror bytes" ] ||
         fail "${fixture_name} did not publish the completed historical download atomically"
 
     : > "${download_log}"
     download_release_file v1.31.0 boringcache-linux-amd64 "${downloaded_release}" 2>/dev/null ||
-        fail "${fixture_name} did not use the same-version GitHub mirror"
+        fail "${fixture_name} did not use the same-version GitHub release"
     sed -n '1p' "${download_log}" | grep -Fx \
-        "${ARTIFACT_ORIGIN}/releases/cli/v1.31.0/boringcache-linux-amd64" >/dev/null ||
-        fail "${fixture_name} did not try the canonical release origin first"
+        "${RELEASE_ORIGIN}/releases/cli/v1.31.0/boringcache-linux-amd64" >/dev/null ||
+        fail "${fixture_name} did not try the custom release origin first"
     sed -n '2p' "${download_log}" | grep -Fx \
         "https://github.com/boringcache/cli/releases/download/v1.31.0/boringcache-linux-amd64" >/dev/null ||
-        fail "${fixture_name} did not use the exact-version GitHub mirror"
+        fail "${fixture_name} did not use the exact-version GitHub release"
     [ "$(cat "${downloaded_release}")" = "GitHub mirror bytes" ] ||
-        fail "${fixture_name} retained partial canonical bytes after mirror recovery"
+        fail "${fixture_name} retained partial custom-origin bytes after GitHub recovery"
     [ ! -e "${downloaded_release}.part" ] ||
         fail "${fixture_name} retained a partial download after success"
 
     download_file() {
         printf '%s\n' "$1" >> "${download_log}"
         case "$1" in
-            "${ARTIFACT_ORIGIN}"/*)
+            "${RELEASE_ORIGIN}"/*)
                 return 0
                 ;;
             *)

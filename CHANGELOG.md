@@ -7,6 +7,92 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [1.60.0] - 2026-12-30
+
+### Added
+
+- Automatic CI mode (`boringcache ci start` and `mode: ci`) now records
+  per-tool negative-ROI observations by default using wall-clock blocking
+  overhead and shared cross-runner history. Opting into enforcement
+  (`BORINGCACHE_CI_ROI_GUARD_ENFORCE=1`) steps down a per-tool isolated policy
+  ladder (`smaller_warm_set`, `demand_only`, `read_only`, and `bypass` with
+  7-day probe recovery) and resets automatically on any positive run, config
+  change, or `BORINGCACHE_CI_DISABLE_ROI_GUARD=1`.
+- Automatic CI mode now supports Windows job tool-cache proxies with
+  cross-platform graceful shutdown, monorepo subproject detection, automatic
+  shim refresh for late-installed tools, and telemetry parity with named
+  adapter commands.
+- Shared key-cache proxies now negotiate BCB2 small-object packs for flushes
+  with two or more small blobs (`<= 256 KiB`), grouping packs by workload
+  locality with per-item zstd compression, signed manifests, and read-amplification
+  telemetry, falling back to loose writes when an older server does not
+  advertise pack support.
+- Shared key-cache proxies now negotiate streaming zstd compression for files
+  of at least 1 MiB when compression saves at least 10%, verifying stored and
+  decompressed digests and falling back to uncompressed writes on older servers.
+- Wrapped commands (`boringcache run`) and automatic CI jobs now detect when a
+  restored archive directory was wiped or replaced by the build instead of
+  reused, reporting `restored_unused` in the job cache summary.
+- `boringcache onboard` detects Gradle/Maven Develocity Build Cache Node
+  configurations and `@nx/s3-cache` / `nx-remotecache-s3` plugins and prints
+  the matching migration guide link.
+- Bazel execution log collection records per-spawn input component hashes
+  without retaining raw arguments or paths, seeds a cold writer's top-level
+  output digests for warm startup preloading, and adds Unix domain socket
+  listener support to the local REAPI server.
+- BuildKit, Turborepo, and Go session reports now attach DAG miss-frontier
+  attribution and confidence metadata to unit evidence.
+
+### Changed
+
+- Updated managed tool recommendations and digests to `sccache 0.23.0`,
+  `ccache-storage-http 1.0`, `mise 2026.12.21` (Bookworm base images),
+  `Nx 24.2.1`, and `Turborepo 2.11.18`.
+- Automatic CI mode defers command archive saves to `boringcache ci stop`,
+  starts project-detected hosted job proxies with eager warmup, overlaps
+  non-Cargo adapter shutdown with archive saves, and skips injecting `--load`
+  on `docker buildx build --push` / `bake --push` builds.
+- Archive restore now uses a reusable decoder pool with parallel settle
+  verification; Xcode publish reuses `NativeCas` handles with parallel node
+  uploads; Nix advertises `WantMassQuery: 1`, overlaps startup warmup with
+  evaluation, and isolates `.narinfo` entries in BCB2 metadata packs.
+- Automatic Cargo jobs warn once per job when `sccache` is missing on `PATH`
+  or disabled by `CARGO_INCREMENTAL`.
+- Managed BuildKit startup overlaps pulling a missing pinned builder image with
+  lease, volume, and network setup.
+
+### Removed
+
+- Retired standalone Artifacts, Container Registry, and remote-run (`--remote`
+  and workspace compute connection) commands so BoringCache focuses exclusively
+  on shared build caching.
+
+### Fixed
+
+- Automatic job-level Bazel setup no longer backs off when `.bazelrc` defines
+  `--remote_cache` or `--disk_cache` only inside opt-in `--config` stanzas.
+- Automatic `gradle-modules`, `gradle-wrapper`, and `maven-repository` archives
+  now resolve from the OS account home directory instead of `$HOME`, fixing
+  restores in container jobs that override `HOME`.
+- Automatic job tool-cache startup recognizes nested subdirectories inside a
+  Git checkout.
+- Restored archive reuse detection checks size and modification time alongside
+  inode so recreated files on Linux are not miscounted as reused.
+- Session bottleneck classification compares executed native unit time against
+  wall-capped storage transfer time so builds dominated by executed work or
+  misses are not mislabelled `cache_transport`.
+- `boringcache ci trust`, automatic `mode: ci`, and adapter runs now explain
+  which CI event or branch policy downgraded a brokered run to restore-only
+  instead of reporting a missing credential.
+- `boringcache cargo` shim invocations pass through to the real `cargo` binary
+  on `PATH` when child processes clear `BORINGCACHE_CARGO_SHIM_DIR`.
+
+### Security
+
+- Managed BuildKit builds now require explicit `--allow security.insecure`
+  before enabling privileged build steps.
+
 ## [1.59.0] - 2026-12-28
 
 ### Added
@@ -2228,7 +2314,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.59.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.60.0...HEAD
+[1.60.0]: https://github.com/boringcache/cli/compare/v1.59.0...v1.60.0
 [1.59.0]: https://github.com/boringcache/cli/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/boringcache/cli/compare/v1.57.0...v1.58.0
 [1.57.0]: https://github.com/boringcache/cli/compare/v1.56.1...v1.57.0
