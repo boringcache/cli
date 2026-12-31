@@ -83,7 +83,7 @@ permissions:
   id-token: write
 
 steps:
-  - uses: boringcache/one@9b1893f7ca1636ca4ceb3d8405e9095d8c4cda8e # v1.59.0
+  - uses: boringcache/one@9ec5c5aece8528d29b7298cbb40ac80e462251ff # v1.60.0
     with:
       trust-policy: auto
       mode: archive
