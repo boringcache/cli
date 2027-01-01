@@ -8,6 +8,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.61.0] - 2027-01-01
+
+### Added
+
+- Automatic CI mode now saves and restores the Pants named caches folder. It
+  follows `PANTS_NAMED_CACHES_DIR`, `named_caches_dir` in the Pants
+  configuration and `XDG_CACHE_HOME`, then uses Pants's default location. Shared
+  Pants caching stays off for projects that use `resolver = "uv"`. Workflow
+  migration also recognizes cache steps for this folder.
+- `boringcache cargo --skip-local-target` runs one Cargo command without
+  restoring or saving the local target snapshot configured by
+  `[adapters.cargo.local-target-cache]`.
+
+### Changed
+
+- Shared key-cache proxies download objects larger than 256 MiB in several
+  64 MiB parts at the same time and check the digest of the complete object.
+- One very large object no longer lowers the number of other objects that
+  download at the same time.
+- Startup downloads limit the temporary disk space they use at once to a share
+  of the free working disk.
+- Saving objects of a small-object pack again reuses the stored pack instead of
+  uploading a new one, unless most of that pack is no longer used. An object
+  that was stored on its own stays on its own.
+- Managed BuildKit uses `v0.35.2-bc.3`, which updates OpenTelemetry to 1.48.0.
+
+### Fixed
+
+- Saving some objects of a small-object pack again keeps their read history, so
+  the next startup download still includes them.
+- A save uploads a reused object again when storage removes it during the save.
+  Before, the whole save could fail.
+- A parallel download that switches to its fallback connection no longer erases
+  the parts that other connections already wrote.
+- A short burst of disk activity no longer keeps reducing parallel downloads
+  until only one is left.
+
 ## [1.60.0] - 2026-12-30
 
 ### Added
@@ -2314,7 +2351,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve project-selected Maven extension versions when enabling Maven cache support.
 
-[Unreleased]: https://github.com/boringcache/cli/compare/v1.60.0...HEAD
+[Unreleased]: https://github.com/boringcache/cli/compare/v1.61.0...HEAD
+[1.61.0]: https://github.com/boringcache/cli/compare/v1.60.0...v1.61.0
 [1.60.0]: https://github.com/boringcache/cli/compare/v1.59.0...v1.60.0
 [1.59.0]: https://github.com/boringcache/cli/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/boringcache/cli/compare/v1.57.0...v1.58.0
